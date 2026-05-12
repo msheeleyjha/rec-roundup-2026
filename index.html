@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Rec Roundup 2026 - Live Schedule</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f7fa;
+  --card-bg:#fff;
+  --text:#1C2C5B;
+  --text-muted:#54525B;
+  --border:#d8dce5;
+  --shadow:0 1px 4px rgba(28,44,91,.08);
+  --radius:10px;
+  --accent:#2C7ABA;
+  --accent-light:#6CABDD;
+  --gold:#FDC45A;
+  --navy:#1C2C5B;
+  --field-bg:#e8f1f8;
+  --field-text:#1C2C5B;
+  --playoff-bg:#FEE1AC;
+  --playoff-text:#8D785B;
+}
+[data-theme="dark"]{
+  --bg:#0a1628;
+  --card-bg:#152040;
+  --text:#e2e8f0;
+  --text-muted:#94a3b8;
+  --border:#253561;
+  --shadow:0 1px 4px rgba(0,0,0,.35);
+  --accent:#6CABDD;
+  --accent-light:#A6CCEC;
+  --gold:#FDC45A;
+  --navy:#1C2C5B;
+  --field-bg:#1C2C5B;
+  --field-text:#6CABDD;
+  --playoff-bg:#3d2e10;
+  --playoff-text:#FDC45A;
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.5;
+  -webkit-text-size-adjust:100%;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.header{
+  background:#1C2C5B;
+  color:#fff;
+  padding:20px 16px 16px;
+  text-align:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.4);
+  border-bottom:3px solid #FDC45A;
+}
+.header h1{font-size:1.4rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.header .subtitle{font-size:.8rem;color:#FDC45A;margin-top:2px}
+.header-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.theme-toggle{
+  background:rgba(255,255,255,.15);
+  border:none;
+  color:#fff;
+  width:36px;height:36px;
+  border-radius:50%;
+  font-size:1.1rem;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+  position:absolute;
+  right:16px;
+  top:18px;
+}
+.theme-toggle:active{background:rgba(255,255,255,.3)}
+
+.filter-bar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:12px 16px;
+  position:sticky;
+  top:0;
+  z-index:99;
+  background:var(--bg);
+  border-bottom:1px solid var(--border);
+}
+.filter-btn{
+  border:2px solid var(--border);
+  background:var(--card-bg);
+  color:var(--text);
+  padding:6px 14px;
+  border-radius:20px;
+  font-size:.8rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .15s ease;
+  white-space:nowrap;
+}
+.filter-btn:active{transform:scale(.96)}
+.filter-btn.active{color:#fff;border-color:transparent}
+
+.game-location{
+  display:inline-block;
+  font-size:.7rem;
+  color:var(--text-muted);
+  text-decoration:none;
+  margin-top:2px;
+}
+.game-location::before{
+  content:'📍 ';
+}
+.game-location:active{color:var(--accent)}
+
+.status-bar{
+  margin:12px 12px 0;
+  padding:8px 14px;
+  border-radius:var(--radius);
+  font-size:.75rem;
+  font-weight:500;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.status-bar.loading-status{background:#e8f1f8;color:#2C7ABA}
+.status-bar.error-status{background:#fef2f2;color:#991b1b}
+.status-bar.success-status{background:#edf7ed;color:#1a6b1a}
+[data-theme="dark"] .status-bar.loading-status{background:#152040;color:#6CABDD}
+[data-theme="dark"] .status-bar.error-status{background:#3b1010;color:#fca5a5}
+[data-theme="dark"] .status-bar.success-status{background:#0a2e0a;color:#86efac}
+[data-theme="dark"] .game-score.win{color:#86efac}
+[data-theme="dark"] .game-score.loss{color:#fca5a5}
+[data-theme="dark"] .game-score.draw{color:#FDC45A}
+.status-bar .spinner{
+  display:inline-block;
+  width:14px;height:14px;
+  border:2px solid currentColor;
+  border-top-color:transparent;
+  border-radius:50%;
+  animation:spin .6s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.day-section{padding:0 12px 8px}
+.day-header{
+  font-size:1.15rem;
+  font-weight:700;
+  padding:20px 4px 6px;
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+}
+.day-header .day-name{color:var(--text)}
+.day-header .day-date{color:var(--text-muted);font-size:.85rem;font-weight:400}
+
+.time-slot{margin-bottom:4px}
+.time-header{
+  font-size:.85rem;
+  font-weight:700;
+  color:var(--text);
+  padding:12px 4px 6px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.time-header::after{
+  content:'';
+  flex:1;
+  height:2px;
+  background:var(--gold);
+  opacity:.4;
+}
+
+.slot-card{
+  background:var(--card-bg);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  border:1px solid var(--border);
+  overflow:hidden;
+}
+
+.game-row{
+  display:grid;
+  grid-template-columns:6px 1fr auto;
+  align-items:center;
+  padding:0;
+}
+.game-row+.game-row{border-top:1px solid var(--border)}
+
+.game-color-bar{
+  width:6px;
+  align-self:stretch;
+}
+
+.game-info{
+  padding:10px 10px;
+  min-width:0;
+}
+.game-team{
+  font-size:.82rem;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.game-team-name{
+  font-size:.7rem;
+  font-weight:500;
+  color:var(--text-muted);
+}
+.game-opponent{
+  font-size:.88rem;
+  font-weight:600;
+  margin-top:2px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.game-score{
+  font-size:.75rem;
+  font-weight:600;
+  margin-top:2px;
+}
+.game-score.win{color:#166534}
+.game-score.loss{color:#991b1b}
+.game-score.draw{color:#8D785B}
+
+.game-field{
+  padding:10px 14px 10px 0;
+  text-align:center;
+}
+.field-number{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:40px;
+  height:36px;
+  padding:0 8px;
+  border-radius:8px;
+  background:var(--field-bg);
+  color:var(--field-text);
+  font-weight:700;
+  font-size:.85rem;
+}
+.field-label{font-size:.6rem;color:var(--text-muted);margin-top:2px;display:block;text-align:center}
+
+.game-row.playoff .game-opponent{color:var(--playoff-text)}
+.game-row.playoff .field-number{background:var(--playoff-bg);color:var(--playoff-text)}
+
+.loading{text-align:center;padding:60px 20px;color:var(--text-muted);font-size:.9rem}
+.error{text-align:center;padding:60px 20px;color:#dc2626;font-size:.9rem}
+
+@media(min-width:600px){
+  .schedule-wrap{
+    max-width:700px;
+    margin:0 auto;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="header" style="position:relative">
+  <h1>REC Roundup 2026</h1>
+  <div class="subtitle">Live Schedule</div>
+  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">&#9790;</button>
+</div>
+
+<div id="filter-bar" class="filter-bar"></div>
+<div id="status-bar" class="status-bar loading-status">
+  <span class="spinner"></span>
+  <span id="status-text">Loading team data&hellip;</span>
+</div>
+<div id="app"></div>
+
+<script>
+(function(){
+  var savedTheme=localStorage.getItem('recRocksTheme');
+  if(savedTheme==='dark'||(savedTheme===null&&window.matchMedia('(prefers-color-scheme: dark)').matches)){
+    document.documentElement.setAttribute('data-theme','dark');
+  }
+  var toggleBtn=document.getElementById('theme-toggle');
+  function updateIcon(){
+    var isDark=document.documentElement.getAttribute('data-theme')==='dark';
+    toggleBtn.innerHTML=isDark?'&#9788;':'&#9790;';
+  }
+  updateIcon();
+  toggleBtn.addEventListener('click',function(){
+    var isDark=document.documentElement.getAttribute('data-theme')==='dark';
+    if(isDark){
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('recRocksTheme','light');
+    }else{
+      document.documentElement.setAttribute('data-theme','dark');
+      localStorage.setItem('recRocksTheme','dark');
+    }
+    updateIcon();
+  });
+
+  var TEAM_COLORS=['#2563eb','#059669','#d97706','#dc2626','#7c3aed','#0891b2','#be185d','#4f46e5'];
+  var CACHE_KEY='recRocksLive2026';
+
+  function timeToMinutes(t){var p=t.split(':');return parseInt(p[0],10)*60+parseInt(p[1],10)}
+
+  function formatTime24(t){
+    var p=t.split(':'),h=parseInt(p[0],10),m=p[1],per=h>=12?'PM':'AM';
+    if(h===0)h=12;else if(h>12)h-=12;
+    return h+':'+m+' '+per;
+  }
+
+  function parseSincTime(str){
+    str=str.trim();
+    var m=str.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if(!m)return null;
+    var h=parseInt(m[1],10),min=m[2],per=m[3].toUpperCase();
+    if(per==='PM'&&h!==12)h+=12;
+    if(per==='AM'&&h===12)h=0;
+    return (h<10?'0':'')+h+':'+min;
+  }
+
+  function parseSincDate(str){
+    str=str.trim();
+    var m=str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if(!m)return null;
+    var mo=m[1],d=m[2],y=m[3];
+    return y+'-'+(mo.length<2?'0':'')+mo+'-'+(d.length<2?'0':'')+d;
+  }
+
+  function parseLocationField(str){
+    str=(str||'').trim();
+    var m=str.match(/^(.+?)\s*#(\S+)$/);
+    if(m)return{name:m[1].trim(),field:m[2]};
+    m=str.match(/^(.+?)\s+(\d\S*)$/);
+    if(m)return{name:m[1].trim(),field:m[2]};
+    return{name:str,field:'?'};
+  }
+
+  function formatDate(ds){
+    var d=new Date(ds+'T12:00:00');
+    var dn=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return{dayName:dn[d.getDay()],dateStr:mn[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()};
+  }
+  function teamKey(t){return t.teamName+'-'+t.ageGroup+'-'+t.gender}
+  function mk(tag,cls){var e=document.createElement(tag);if(cls)e.className=cls;return e}
+  function mutedColor(hex){
+    var r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+    return 'rgba('+r+','+g+','+b+',0.12)';
+  }
+  function mutedBorder(hex){
+    var r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+    return 'rgba('+r+','+g+','+b+',0.35)';
+  }
+
+  function setStatus(type,msg){
+    var bar=document.getElementById('status-bar');
+    var txt=document.getElementById('status-text');
+    bar.className='status-bar '+type+'-status';
+    txt.textContent=msg;
+    var spinner=bar.querySelector('.spinner');
+    if(spinner)spinner.style.display=type==='loading'?'':'none';
+  }
+
+  function scrapeSchedule(html,teamName){
+    var parser=new DOMParser();
+    var doc=parser.parseFromString(html,'text/html');
+    var rows=doc.querySelectorAll('#divGames .form-row.game-row');
+    var games=[];
+    var tn=teamName.toLowerCase().trim();
+
+    rows.forEach(function(row){
+      var isPlayoff=false;
+      row.querySelectorAll('.col-md-3 span').forEach(function(sp){
+        if(sp.textContent.toLowerCase().indexOf('playoff')>-1)isPlayoff=true;
+      });
+
+      var homeEl=row.querySelector('.hometeam a[href*="schedule.aspx"]');
+      var awayEl=row.querySelector('.awayteam a[href*="schedule.aspx"]');
+      var homeName=homeEl?homeEl.textContent.trim():'';
+      var awayName=awayEl?awayEl.textContent.trim():'';
+
+      var isHome=homeName.toLowerCase()===tn;
+      var isAway=awayName.toLowerCase()===tn;
+      if(!isHome&&!isAway&&!isPlayoff)return;
+
+      var dateSpans=row.querySelectorAll('.col-md-3 .col-6:first-child span');
+      var dateStr=null;
+      for(var si=0;si<dateSpans.length;si++){
+        dateStr=parseSincDate(dateSpans[si].textContent);
+        if(dateStr)break;
+      }
+      if(!dateStr)return;
+
+      var timeEl=row.querySelector('.col-md-3 .text-md-left span:first-child');
+      var time24=timeEl?parseSincTime(timeEl.textContent):null;
+      if(!time24)return;
+
+      var locEl=row.querySelector('.col-md-4 a[href*="TTMap"]');
+      var locField=parseLocationField(locEl?locEl.textContent:'');
+      var mapHref=locEl?locEl.getAttribute('href'):'';
+
+      var opponent;
+      if(isPlayoff){
+        opponent='Potential Final';
+      }else{
+        opponent=isHome?awayName:homeName;
+      }
+
+      var scoreCol=row.querySelector('.col-3.text-right');
+      var homeScore=null,awayScore=null;
+      if(scoreCol){
+        var scoreInputs=scoreCol.querySelectorAll('input.scorebox');
+        if(scoreInputs.length>=2){
+          homeScore=scoreInputs[0].value.trim();
+          awayScore=scoreInputs[1].value.trim();
+        }else{
+          var texts=scoreCol.textContent.trim().split(/\s+/);
+          texts=texts.filter(function(t){return t&&t!=='\u00a0'});
+          if(texts.length>=2){
+            var h=parseInt(texts[0],10),a=parseInt(texts[1],10);
+            if(!isNaN(h)&&!isNaN(a)){homeScore=''+h;awayScore=''+a}
+          }
+        }
+      }
+
+      var game={
+        date:dateStr,
+        time:time24,
+        opponent:isPlayoff?'Potential Final':opponent,
+        field:locField.field,
+        locationName:locField.name,
+        mapHref:mapHref,
+        isHome:isHome,
+        isPlayoff:isPlayoff
+      };
+
+      if(homeScore!==null&&awayScore!==null&&homeScore!==''&&awayScore!==''){
+        game.ourScore=isHome?homeScore:awayScore;
+        game.theirScore=isHome?awayScore:homeScore;
+      }
+
+      games.push(game);
+    });
+
+    return games;
+  }
+
+  function render(allGames,teamsConfig){
+    var app=document.getElementById('app');
+    var filterBar=document.getElementById('filter-bar');
+    filterBar.innerHTML='';
+    if(!allGames.length){app.innerHTML='<div class="error">No games found.</div>';return}
+
+    var colorMap={},teams=[];
+    teamsConfig.forEach(function(t,i){
+      var k=teamKey(t);
+      colorMap[k]=TEAM_COLORS[i%TEAM_COLORS.length];
+      var dn=t.displayName||t.teamName;
+      teams.push({key:k,short:dn+' '+t.ageGroup,color:colorMap[k],
+        ageNum:parseInt(t.ageGroup.replace(/\D/g,''),10),gender:t.gender});
+    });
+
+    teams.sort(function(a,b){
+      if(a.ageNum!==b.ageNum)return a.ageNum-b.ageNum;
+      if(a.gender!==b.gender)return a.gender==='B'?-1:1;
+      return 0;
+    });
+
+    var allBtn=mk('button','filter-btn active');
+    allBtn.textContent='All Teams';
+    allBtn.style.background='#1C2C5B';allBtn.style.borderColor='#1C2C5B';allBtn.style.color='#fff';
+    allBtn.setAttribute('data-team','all');
+    filterBar.appendChild(allBtn);
+    teams.forEach(function(t){
+      var gLabel=t.gender==='B'?'Boys':'Girls';
+      var b=mk('button','filter-btn');
+      b.textContent=t.short+' '+gLabel;
+      b.setAttribute('data-team',t.key);b.setAttribute('data-color',t.color);
+      b.style.background=mutedColor(t.color);
+      b.style.borderColor=mutedBorder(t.color);
+      b.style.color=t.color;
+      filterBar.appendChild(b);
+    });
+
+    var dates={};
+    allGames.forEach(function(g){
+      if(!dates[g.date])dates[g.date]=[];
+      dates[g.date].push(g);
+    });
+
+    var sortedDates=Object.keys(dates).sort();
+    app.innerHTML='';
+    var wrap=mk('div','schedule-wrap');
+
+    sortedDates.forEach(function(date){
+      var fd=formatDate(date);
+      var dayGames=dates[date];
+
+      var section=mk('div','day-section');
+      var hdr=mk('div','day-header');
+      hdr.innerHTML='<span class="day-name">'+fd.dayName+'</span><span class="day-date">'+fd.dateStr+'</span>';
+      section.appendChild(hdr);
+
+      var byTime={},timeOrder=[];
+      dayGames.forEach(function(g){
+        if(!byTime[g.time]){byTime[g.time]=[];timeOrder.push(g.time)}
+        byTime[g.time].push(g);
+      });
+      timeOrder.sort(function(a,b){return timeToMinutes(a)-timeToMinutes(b)});
+
+      timeOrder.forEach(function(time){
+        var games=byTime[time];
+        var slot=mk('div','time-slot');
+
+        var th=mk('div','time-header');
+        th.textContent=formatTime24(time);
+        slot.appendChild(th);
+
+        var card=mk('div','slot-card');
+
+        games.forEach(function(g){
+          var color=colorMap[g.teamKey];
+          var gLabel=g.gender==='B'?'Boys':'Girls';
+
+          var row=mk('div','game-row'+(g.isPlayoff?' playoff':''));
+          row.setAttribute('data-team',g.teamKey);
+
+          var bar=mk('div','game-color-bar');
+          bar.style.background=color;
+
+          var info=mk('div','game-info');
+          var teamEl=mk('div','game-team');
+          teamEl.textContent=g.ageGroup+' '+gLabel;
+          var tnSpan=mk('span','game-team-name');
+          tnSpan.textContent=g.displayName||g.teamName;
+          teamEl.appendChild(tnSpan);
+          var oppEl=mk('div','game-opponent');
+          var oppPrefix=g.isPlayoff?'':'vs ';
+          oppEl.textContent=oppPrefix+g.opponent;
+          info.appendChild(teamEl);
+          info.appendChild(oppEl);
+
+          if(g.ourScore!==undefined){
+            var scoreEl=mk('div','game-score');
+            var us=parseInt(g.ourScore,10),them=parseInt(g.theirScore,10);
+            if(us>them)scoreEl.className='game-score win';
+            else if(us<them)scoreEl.className='game-score loss';
+            else scoreEl.className='game-score draw';
+            scoreEl.textContent=g.ourScore+' - '+g.theirScore+(g.isHome?' (H)':' (A)');
+            info.appendChild(scoreEl);
+          }
+
+          if(g.locationName){
+            var locEl=mk('a','game-location');
+            if(g.mapHref&&g.mapHref.indexOf('TTMap')>-1){
+              locEl.href='https://soccer.sincsports.com/'+g.mapHref;
+            }else{
+              locEl.href='https://maps.google.com/?q='+encodeURIComponent(g.locationName);
+            }
+            locEl.target='_blank';
+            locEl.rel='noopener';
+            locEl.textContent=g.locationName;
+            info.appendChild(locEl);
+          }
+
+          var fieldDiv=mk('div','game-field');
+          var fn=mk('span','field-number');
+          fn.textContent=g.field;
+          var fl=mk('span','field-label');
+          fl.textContent='Field';
+          fieldDiv.appendChild(fn);
+          fieldDiv.appendChild(fl);
+
+          row.appendChild(bar);
+          row.appendChild(info);
+          row.appendChild(fieldDiv);
+          card.appendChild(row);
+        });
+
+        slot.appendChild(card);
+        section.appendChild(slot);
+      });
+
+      wrap.appendChild(section);
+    });
+
+    app.appendChild(wrap);
+
+    filterBar.addEventListener('click',function(e){
+      var btn=e.target.closest('.filter-btn');
+      if(!btn)return;
+      var team=btn.getAttribute('data-team');
+
+      filterBar.querySelectorAll('.filter-btn').forEach(function(b){
+        b.classList.remove('active');
+        var bc=b.getAttribute('data-color');
+        if(bc){
+          b.style.background=mutedColor(bc);
+          b.style.borderColor=mutedBorder(bc);
+          b.style.color=bc;
+        }else{
+          b.style.background='';b.style.borderColor='';b.style.color='';
+        }
+      });
+      btn.classList.add('active');
+      if(team==='all'){btn.style.background='#1C2C5B';btn.style.borderColor='#1C2C5B'}
+      else{var c=btn.getAttribute('data-color');btn.style.background=c;btn.style.borderColor=c}
+      btn.style.color='#fff';
+
+      document.querySelectorAll('.game-row').forEach(function(r){
+        r.style.display=(team==='all'||r.getAttribute('data-team')===team)?'':'none';
+      });
+      document.querySelectorAll('.time-slot').forEach(function(s){
+        var vis=s.querySelector('.game-row:not([style*="display: none"])');
+        s.style.display=vis?'':'none';
+      });
+      document.querySelectorAll('.day-section').forEach(function(s){
+        var vis=s.querySelector('.time-slot:not([style*="display: none"])');
+        s.style.display=vis?'':'none';
+      });
+    });
+  }
+
+  fetch('LiveData-RecRocks-2026.json')
+    .then(function(r){if(!r.ok)throw new Error();return r.json()})
+    .then(function(teamsConfig){
+      setStatus('loading','Fetching live schedules (0/'+teamsConfig.length+')...');
+
+      var allGames=[];
+      var completed=0;
+      var errors=[];
+
+      var fetches=teamsConfig.map(function(team){
+        var proxyUrl='/proxy?url='+encodeURIComponent(team.site);
+        return fetch(proxyUrl)
+          .then(function(r){
+            if(!r.ok)throw new Error('HTTP '+r.status);
+            return r.text();
+          })
+          .then(function(html){
+            var games=scrapeSchedule(html,team.teamName);
+            var k=teamKey(team);
+            games.forEach(function(g){
+              g.teamKey=k;
+              g.teamName=team.teamName;
+              g.displayName=team.displayName||team.teamName;
+              g.ageGroup=team.ageGroup;
+              g.gender=team.gender;
+            });
+            allGames=allGames.concat(games);
+            completed++;
+            setStatus('loading','Fetching live schedules ('+completed+'/'+teamsConfig.length+')...');
+          })
+          .catch(function(err){
+            completed++;
+            errors.push((team.displayName||team.teamName)+': '+err.message);
+            setStatus('loading','Fetching live schedules ('+completed+'/'+teamsConfig.length+')...');
+          });
+      });
+
+      Promise.all(fetches).then(function(){
+        if(allGames.length){
+          try{localStorage.setItem(CACHE_KEY,JSON.stringify({games:allGames,teams:teamsConfig}))}catch(e){}
+          render(allGames,teamsConfig);
+          if(errors.length){
+            setStatus('error','Loaded with errors: '+errors.join('; '));
+          }else{
+            setStatus('success','Live data loaded — '+allGames.length+' games found');
+          }
+        }else{
+          var cached=null;
+          try{cached=JSON.parse(localStorage.getItem(CACHE_KEY))}catch(e){}
+          if(cached&&cached.games){
+            render(cached.games,cached.teams);
+            setStatus('error','Could not fetch live data. Showing cached schedule.');
+          }else{
+            document.getElementById('app').innerHTML=
+              '<div class="error">Could not load schedules. Errors: '+errors.join('; ')+'</div>';
+            setStatus('error','Failed to load schedules');
+          }
+        }
+      });
+    })
+    .catch(function(){
+      var cached=null;
+      try{cached=JSON.parse(localStorage.getItem(CACHE_KEY))}catch(e){}
+      if(cached&&cached.games){
+        render(cached.games,cached.teams);
+        setStatus('error','Could not load config. Showing cached data.');
+      }else{
+        document.getElementById('app').innerHTML=
+          '<div class="error">Could not load LiveData-RecRocks-2026.json</div>';
+        setStatus('error','Failed to load team configuration');
+      }
+    });
+})();
+</script>
+</body>
+</html>

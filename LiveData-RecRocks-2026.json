@@ -1,0 +1,41 @@
+[
+        {
+            "club": "PCFC",
+            "teamName": "PCFC Owls - Girls",
+            "displayName": "Owls",
+            "ageGroup": "U14",
+            "gender": "G",
+            "site": "https://soccer.sincsports.com/schedule.aspx?tid=UFAREC&year=2026&stid=UFAREC&syear=2026&div=U14F01"
+        },
+        {
+            "club": "PCFC",
+            "teamName": "Falcons",
+            "displayName": "Falcons",
+            "ageGroup": "U10",
+            "gender": "B",
+            "site": "https://soccer.sincsports.com/schedule.aspx?tid=UFAREC&year=2026&stid=UFAREC&syear=2026&div=U10M03"
+        },
+        {
+            "club": "PCFC",
+            "teamName": "Owls U10G",
+            "displayName": "Owls",
+            "ageGroup": "U10",
+            "gender": "G",
+            "site": "https://soccer.sincsports.com/schedule.aspx?tid=UFAREC&year=2026&stid=UFAREC&syear=2026&div=U10F01"
+        },
+        {
+            "club": "PCFC",
+            "teamName": "PCFC Hawks",
+            "displayName": "Hawks",
+            "ageGroup": "U12",
+            "gender": "G",
+            "site": "https://soccer.sincsports.com/schedule.aspx?tid=UFAREC&year=2026&stid=UFAREC&syear=2026&div=U12F02"
+        },{
+            "club": "PCFC",
+            "teamName": "PCFC Falcons",
+            "displayName": "Falcons",
+            "ageGroup": "U8",
+            "gender": "B",
+            "site": "https://soccer.sincsports.com/schedule.aspx?tid=UFAREC&year=2026&stid=UFAREC&syear=2026&div=U08M02"
+        }
+    ]

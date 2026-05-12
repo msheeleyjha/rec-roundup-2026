@@ -1,0 +1,10 @@
+services:
+  web:
+    image: python:3.12-slim
+    working_dir: /app
+    command: bash -c "apt-get update -qq && apt-get install -y -qq ca-certificates > /dev/null 2>&1 && python server.py 80"
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/app:ro
+    restart: unless-stopped
