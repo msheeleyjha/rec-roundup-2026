@@ -445,14 +445,18 @@ body{
     return games;
   }
 
-  function render(allGames,teamsConfig){
+  function render(x,y,activeFilter){
+    activeFilter=activeFilter||'all';
+    var games=allGames;
+    var tc=storedTeamsConfig;
+    if(!tc)return;
     var app=document.getElementById('app');
     var filterBar=document.getElementById('filter-bar');
     filterBar.innerHTML='';
-    if(!allGames.length){app.innerHTML='<div class="error">No games found.</div>';return}
+    if(!games.length){app.innerHTML='<div class="error">No games found.</div>';return}
 
     var colorMap={},teams=[];
-    teamsConfig.forEach(function(t,i){
+    tc.forEach(function(t,i){
       var k=teamKey(t);
       colorMap[k]=TEAM_COLORS[i%TEAM_COLORS.length];
       var dn=t.displayName||t.teamName;
@@ -466,24 +470,30 @@ body{
       return 0;
     });
 
-    var allBtn=mk('button','filter-btn active');
+    var isAllActive=activeFilter==='all';
+    var allBtn=mk('button','filter-btn'+(isAllActive?' active':''));
     allBtn.textContent='All Teams';
-    allBtn.style.background='#1C2C5B';allBtn.style.borderColor='#1C2C5B';allBtn.style.color='#fff';
+    if(isAllActive){allBtn.style.background='#1C2C5B';allBtn.style.borderColor='#1C2C5B';allBtn.style.color='#fff'}
     allBtn.setAttribute('data-team','all');
     filterBar.appendChild(allBtn);
     teams.forEach(function(t){
       var gLabel=t.gender==='B'?'Boys':'Girls';
-      var b=mk('button','filter-btn');
+      var isActive=activeFilter===t.key;
+      var b=mk('button','filter-btn'+(isActive?' active':''));
       b.textContent=t.short+' '+gLabel;
       b.setAttribute('data-team',t.key);b.setAttribute('data-color',t.color);
-      b.style.background=mutedColor(t.color);
-      b.style.borderColor=mutedBorder(t.color);
-      b.style.color=t.color;
+      if(isActive){
+        b.style.background=t.color;b.style.borderColor=t.color;b.style.color='#fff';
+      }else{
+        b.style.background=mutedColor(t.color);
+        b.style.borderColor=mutedBorder(t.color);
+        b.style.color=t.color;
+      }
       filterBar.appendChild(b);
     });
 
     var dates={};
-    allGames.forEach(function(g){
+    games.forEach(function(g){
       if(!dates[g.date])dates[g.date]=[];
       dates[g.date].push(g);
     });
@@ -586,106 +596,168 @@ body{
 
     app.appendChild(wrap);
 
-    filterBar.addEventListener('click',function(e){
-      var btn=e.target.closest('.filter-btn');
-      if(!btn)return;
-      var team=btn.getAttribute('data-team');
+    if(activeFilter!=='all')applyFilter(activeFilter);
+  }
 
-      filterBar.querySelectorAll('.filter-btn').forEach(function(b){
-        b.classList.remove('active');
-        var bc=b.getAttribute('data-color');
-        if(bc){
-          b.style.background=mutedColor(bc);
-          b.style.borderColor=mutedBorder(bc);
-          b.style.color=bc;
+  function applyFilter(team){
+    document.querySelectorAll('.game-row').forEach(function(r){
+      r.style.display=(team==='all'||r.getAttribute('data-team')===team)?'':'none';
+    });
+    document.querySelectorAll('.time-slot').forEach(function(s){
+      var vis=s.querySelector('.game-row:not([style*="display: none"])');
+      s.style.display=vis?'':'none';
+    });
+    document.querySelectorAll('.day-section').forEach(function(s){
+      var vis=s.querySelector('.time-slot:not([style*="display: none"])');
+      s.style.display=vis?'':'none';
+    });
+  }
+
+  document.getElementById('filter-bar').addEventListener('click',function(e){
+    var btn=e.target.closest('.filter-btn');
+    if(!btn)return;
+    var team=btn.getAttribute('data-team');
+    var filterBar=document.getElementById('filter-bar');
+
+    filterBar.querySelectorAll('.filter-btn').forEach(function(b){
+      b.classList.remove('active');
+      var bc=b.getAttribute('data-color');
+      if(bc){
+        b.style.background=mutedColor(bc);
+        b.style.borderColor=mutedBorder(bc);
+        b.style.color=bc;
+      }else{
+        b.style.background='';b.style.borderColor='';b.style.color='';
+      }
+    });
+    btn.classList.add('active');
+    if(team==='all'){btn.style.background='#1C2C5B';btn.style.borderColor='#1C2C5B'}
+    else{var c=btn.getAttribute('data-color');btn.style.background=c;btn.style.borderColor=c}
+    btn.style.color='#fff';
+
+    try{localStorage.setItem(FILTER_KEY,team)}catch(ex){}
+
+    var needFetch=[];
+    if(team==='all'){
+      storedTeamsConfig.forEach(function(t){
+        if(!fetchedTeams[teamKey(t)])needFetch.push(t);
+      });
+    }else{
+      var match=storedTeamsConfig.filter(function(t){return teamKey(t)===team});
+      if(match.length&&!fetchedTeams[team])needFetch=match;
+    }
+
+    if(needFetch.length){
+      fetchTeams(needFetch).then(function(errors){
+        render(null,null,team);
+        if(errors.length)setStatus('error','Loaded with errors: '+errors.join('; '));
+        else setStatus('success','Live data loaded — '+allGames.length+' games found');
+      });
+    }else{
+      applyFilter(team);
+    }
+  });
+
+  var FILTER_KEY='recRocksActiveTeam';
+  var fetchedTeams={};
+  var allGames=[];
+  var storedTeamsConfig=null;
+
+  function fetchTeam(team){
+    var k=teamKey(team);
+    if(fetchedTeams[k])return Promise.resolve();
+    var proxyUrl='/proxy?url='+encodeURIComponent(team.site);
+    return fetch(proxyUrl)
+      .then(function(r){
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        return r.text();
+      })
+      .then(function(html){
+        var games=scrapeSchedule(html,team.teamName);
+        games.forEach(function(g){
+          g.teamKey=k;
+          g.teamName=team.teamName;
+          g.displayName=team.displayName||team.teamName;
+          g.ageGroup=team.ageGroup;
+          g.gender=team.gender;
+        });
+        allGames=allGames.concat(games);
+        fetchedTeams[k]=true;
+      });
+  }
+
+  function fetchTeams(teamsList){
+    var total=teamsList.length;
+    var completed=0;
+    var errors=[];
+    setStatus('loading','Fetching live schedules (0/'+total+')...');
+    var fetches=teamsList.map(function(team){
+      return fetchTeam(team)
+        .then(function(){
+          completed++;
+          setStatus('loading','Fetching live schedules ('+completed+'/'+total+')...');
+        })
+        .catch(function(err){
+          completed++;
+          errors.push((team.displayName||team.teamName)+': '+err.message);
+          setStatus('loading','Fetching live schedules ('+completed+'/'+total+')...');
+        });
+    });
+    return Promise.all(fetches).then(function(){
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify({games:allGames,teams:storedTeamsConfig}))}catch(e){}
+      return errors;
+    });
+  }
+
+  function loadAndRender(teamsToFetch,activeFilter){
+    fetchTeams(teamsToFetch).then(function(errors){
+      if(allGames.length){
+        render(null,null,activeFilter);
+        if(errors.length){
+          setStatus('error','Loaded with errors: '+errors.join('; '));
         }else{
-          b.style.background='';b.style.borderColor='';b.style.color='';
+          setStatus('success','Live data loaded — '+allGames.length+' games found');
         }
-      });
-      btn.classList.add('active');
-      if(team==='all'){btn.style.background='#1C2C5B';btn.style.borderColor='#1C2C5B'}
-      else{var c=btn.getAttribute('data-color');btn.style.background=c;btn.style.borderColor=c}
-      btn.style.color='#fff';
-
-      document.querySelectorAll('.game-row').forEach(function(r){
-        r.style.display=(team==='all'||r.getAttribute('data-team')===team)?'':'none';
-      });
-      document.querySelectorAll('.time-slot').forEach(function(s){
-        var vis=s.querySelector('.game-row:not([style*="display: none"])');
-        s.style.display=vis?'':'none';
-      });
-      document.querySelectorAll('.day-section').forEach(function(s){
-        var vis=s.querySelector('.time-slot:not([style*="display: none"])');
-        s.style.display=vis?'':'none';
-      });
+      }else{
+        var cached=null;
+        try{cached=JSON.parse(localStorage.getItem(CACHE_KEY))}catch(e){}
+        if(cached&&cached.games){
+          allGames=cached.games;
+          storedTeamsConfig=cached.teams;
+          render(null,null,activeFilter);
+          setStatus('error','Could not fetch live data. Showing cached schedule.');
+        }else{
+          document.getElementById('app').innerHTML=
+            '<div class="error">Could not load schedules. Errors: '+errors.join('; ')+'</div>';
+          setStatus('error','Failed to load schedules');
+        }
+      }
     });
   }
 
   fetch('LiveData-RecRocks-2026.json')
     .then(function(r){if(!r.ok)throw new Error();return r.json()})
     .then(function(teamsConfig){
-      setStatus('loading','Fetching live schedules (0/'+teamsConfig.length+')...');
-
-      var allGames=[];
-      var completed=0;
-      var errors=[];
-
-      var fetches=teamsConfig.map(function(team){
-        var proxyUrl='/proxy?url='+encodeURIComponent(team.site);
-        return fetch(proxyUrl)
-          .then(function(r){
-            if(!r.ok)throw new Error('HTTP '+r.status);
-            return r.text();
-          })
-          .then(function(html){
-            var games=scrapeSchedule(html,team.teamName);
-            var k=teamKey(team);
-            games.forEach(function(g){
-              g.teamKey=k;
-              g.teamName=team.teamName;
-              g.displayName=team.displayName||team.teamName;
-              g.ageGroup=team.ageGroup;
-              g.gender=team.gender;
-            });
-            allGames=allGames.concat(games);
-            completed++;
-            setStatus('loading','Fetching live schedules ('+completed+'/'+teamsConfig.length+')...');
-          })
-          .catch(function(err){
-            completed++;
-            errors.push((team.displayName||team.teamName)+': '+err.message);
-            setStatus('loading','Fetching live schedules ('+completed+'/'+teamsConfig.length+')...');
-          });
-      });
-
-      Promise.all(fetches).then(function(){
-        if(allGames.length){
-          try{localStorage.setItem(CACHE_KEY,JSON.stringify({games:allGames,teams:teamsConfig}))}catch(e){}
-          render(allGames,teamsConfig);
-          if(errors.length){
-            setStatus('error','Loaded with errors: '+errors.join('; '));
-          }else{
-            setStatus('success','Live data loaded — '+allGames.length+' games found');
-          }
-        }else{
-          var cached=null;
-          try{cached=JSON.parse(localStorage.getItem(CACHE_KEY))}catch(e){}
-          if(cached&&cached.games){
-            render(cached.games,cached.teams);
-            setStatus('error','Could not fetch live data. Showing cached schedule.');
-          }else{
-            document.getElementById('app').innerHTML=
-              '<div class="error">Could not load schedules. Errors: '+errors.join('; ')+'</div>';
-            setStatus('error','Failed to load schedules');
-          }
-        }
-      });
+      storedTeamsConfig=teamsConfig;
+      var savedFilter=localStorage.getItem(FILTER_KEY)||'all';
+      var teamsToFetch;
+      if(savedFilter!=='all'){
+        var match=teamsConfig.filter(function(t){return teamKey(t)===savedFilter});
+        teamsToFetch=match.length?match:teamsConfig;
+        if(!match.length)savedFilter='all';
+      }else{
+        teamsToFetch=teamsConfig;
+      }
+      loadAndRender(teamsToFetch,savedFilter);
     })
     .catch(function(){
       var cached=null;
       try{cached=JSON.parse(localStorage.getItem(CACHE_KEY))}catch(e){}
       if(cached&&cached.games){
-        render(cached.games,cached.teams);
+        allGames=cached.games;
+        storedTeamsConfig=cached.teams;
+        var savedFilter=localStorage.getItem(FILTER_KEY)||'all';
+        render(null,null,savedFilter);
         setStatus('error','Could not load config. Showing cached data.');
       }else{
         document.getElementById('app').innerHTML=
