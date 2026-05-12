@@ -12,6 +12,7 @@ import sys
 import urllib.request
 import urllib.parse
 from http.server import HTTPServer, SimpleHTTPRequestHandler
+from socketserver import ThreadingMixIn
 
 ssl_ctx = ssl.create_default_context()
 ssl_ctx.check_hostname = False
@@ -44,6 +45,10 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
 
+class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
+    daemon_threads = True
+
+
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
 print(f'Serving on http://localhost:{port}')
-HTTPServer(('', port), Handler).serve_forever()
+ThreadedHTTPServer(('', port), Handler).serve_forever()
